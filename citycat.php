@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/front_functions.php';
 require_once __DIR__ . '/includes/geo_page_clients.php';   // 主題頁手動勾選店家
+require_once __DIR__ . '/includes/link_guard.php';         // 內文站內死連結防護
 
 $db = getDB();
 $slug    = strtolower(trim($_GET['slug'] ?? ''));
@@ -285,7 +286,7 @@ $breadcrumbLd = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList'
   <div class="g-city-intro-text-block">
     <div class="g-city-intro-eyebrow">Explore <?= h($cityName) ?> · <?= h($pageLabel) ?></div>
     <h2 class="g-city-intro-title"><?= h($cityName) ?><?= h($pageLabel) ?>怎麼挑？</h2>
-    <div class="g-city-intro-text"><?= $geo['intro_html'] /* admin 受信任 HTML */ ?></div>
+    <div class="g-city-intro-text"><?= guardInternalLinks((string)$geo['intro_html']) /* admin 受信任 HTML；輸出前拿掉指向未開頁面的站內連結 */ ?></div>
   </div>
 </section>
 <?php endif; ?>

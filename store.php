@@ -397,6 +397,10 @@ if ($citySlug !== '') {
     }
 }
 
+// 「前往官方網站」網址沒寫 https:// 的舊資料會變成站內相對網址（如 /store/sukiyaki.gomag.com.tw → 404）→ 補齊或不顯示（2026-12-12）
+require_once __DIR__ . '/includes/link_guard.php';
+$client['external_website_url'] = normalizeExternalUrl($client['external_website_url'] ?? '');
+
 // 有小官網的客戶：行銷頁若已有自訂 landing（走口碑/評價角度，見下方 SEO 註解），共用的
 // about_text + services 會與小官網(品牌/服務頁)重複 → GSC 判「重複網頁 / 選了不同 canonical」。
 // 此時行銷頁只留自訂 landing，藏掉共用兩塊（不動 canonical、不改共用欄位、小官網不受影響）。
@@ -1003,6 +1007,10 @@ if (!$dupWithMinisite && ($client['about_text'] || ($aboutTags && is_array($abou
       <?php
       // 行銷頁 HTML 輸出前安全過濾：補圖片 alt（SEO + 無障礙）
       $_landing = $client['landing_extra_content'];
+      // 舊系統相對路徑（upload/xx.jpg、062680826.html）在 /store/{slug} 底下會 404 → 修正或拿掉（2026-12-12）
+      require_once __DIR__ . '/includes/link_guard.php';
+      $_landing = guardLegacyRelativePaths($_landing);
+      $_landing = guardInternalLinks($_landing);
       $_brand = $client['brand_name'];
       $_alt = $_brand . ($client['cat_name'] ? ' - ' . $client['cat_name'] : '');
       // 補上沒有 alt 的 <img>
