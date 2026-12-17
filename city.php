@@ -140,7 +140,7 @@ $q    = mb_substr($qRaw, 0, 50);   // cap 長度防 abuse
 $sql = "
     SELECT cl.id, cl.subdomain, cl.slug, cl.brand_name, cl.tagline,
            cl.has_minisite, cl.external_website_url, cl.hero_image_path, cl.hero_image_fit, cl.logo_path,
-           cl.address, cl.phone, cl.is_placeholder,
+           cl.address, cl.phone, cl.is_placeholder, cl.city_slug AS home_city_slug,
            c.id AS cat_id, c.name AS cat_name, c.icon AS cat_icon, c.slug AS cat_slug,
            EXISTS (SELECT 1 FROM client_city_pages ccp2
                    WHERE ccp2.client_id = cl.id AND ccp2.city_slug = ? AND ccp2.is_active = 1) AS has_city_variant
@@ -266,9 +266,16 @@ foreach ($contentCells as $cc) {
     }
 }
 // 有店家、但沒寫內容、也沒子服務的分類 → 大分類層標籤（城市+分類名）
+// 2026-12-12：/city/{city}/{cat} 只列「地址在本城」的店（citycat.php），只靠城市行銷頁變體掛進來的分類
+// （如台北／新北／桃園的美食）點過去是 404 → 至少要有一家本城店才出標籤
 foreach ($byCat as $cName => $catClients) {
     $cs2 = $catClients[0]['cat_slug'] ?? '';
     if (!$cs2 || isset($serviceTags[$cs2]) || isset($catsWithSub[$cs2])) continue;
+    $hasHomeStore = false;
+    foreach ($catClients as $cc2) {
+        if (($cc2['home_city_slug'] ?? '') === $slug) { $hasHomeStore = true; break; }
+    }
+    if (!$hasHomeStore) continue;
     $serviceTags[$cs2] = ['label' => $cityShort . $cName, 'cat' => $cs2, 'svc' => ''];
 }
 

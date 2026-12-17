@@ -3,6 +3,7 @@
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/front_functions.php';
+require_once __DIR__ . '/includes/link_guard.php';
 
 $db = getDB();
 $slug = strtolower(trim($_GET['slug'] ?? ''));
@@ -113,7 +114,7 @@ if ($slug) {
 
     <section class="g-section" style="max-width:820px;">
       <div class="g-guide-body" style="line-height:1.9; color:var(--g-ink-soft); font-size:1.05rem;">
-        <?= $guide['body_html'] /* admin 受信任 HTML */ ?>
+        <?= guardInternalLinks((string)$guide['body_html']) /* admin 受信任 HTML；輸出前拿掉指向未開頁面的站內連結 */ ?>
       </div>
     </section>
 
