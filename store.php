@@ -1024,7 +1024,8 @@ if (!$dupWithMinisite && ($client['about_text'] || ($aboutTags && is_array($abou
 .landing-content img { border-radius:8px; margin:14px 0; }
 /* :where() 讓優先權降到 0：舊式內容沒寫樣式的連結照樣是強調色＋底線；
    自訂頁自己寫的按鈕/連結樣式（.cta-btn 等）不會被蓋成強調色（2026-12-04 金底金字事件） */
-:where(.landing-content) a { color:var(--m-accent); text-decoration:underline; }
+/* 連結用深金：--m-accent 淺金(#d4a853)在白底對比只有 2.2，看不清楚（2026-12-17 改 #8a6a1f，對比 5.0） */
+:where(.landing-content) a { color:#8a6a1f; text-decoration:underline; }
 </style>
 <?php endif; ?>
 
