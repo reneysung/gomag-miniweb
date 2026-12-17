@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/front_functions.php';
 require_once __DIR__ . '/includes/link_guard.php';
+require_once __DIR__ . '/includes/guide_clients.php';   // 主題攻略 <!--clients:slug--> 自動店家名單
 
 $db = getDB();
 $slug = strtolower(trim($_GET['slug'] ?? ''));
@@ -69,6 +70,7 @@ if ($slug) {
     $cover = $guide['cover_image'] ?: '';
 
     if (!empty($guide['noindex'])) $metaRobots = 'noindex,follow';
+    [$guideBody, $guideListItems] = guideRenderClientBlocks($db, (int)$guide['id'], (string)$guide['body_html']);
     require_once __DIR__ . '/main/layout_head.php';
 
     $articleLd = [
@@ -87,6 +89,12 @@ if ($slug) {
     ?>
     <script type="application/ld+json"><?= json_encode($articleLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
     <script type="application/ld+json"><?= json_encode($breadcrumbLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+    <?php if ($guideListItems):
+        $itemListLd = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $guide['title'], 'itemListElement' => []];
+        foreach ($guideListItems as $i => $it) $itemListLd['itemListElement'][] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $it['name'], 'url' => $it['url']]; ?>
+    <script type="application/ld+json"><?= json_encode($itemListLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+    <?= guideClientBlocksCss() ?>
+    <?php endif; ?>
 
     <section class="g-hero" style="min-height:auto;">
       <?php if ($cover): ?>
@@ -114,7 +122,7 @@ if ($slug) {
 
     <section class="g-section" style="max-width:820px;">
       <div class="g-guide-body" style="line-height:1.9; color:var(--g-ink-soft); font-size:1.05rem;">
-        <?= guardInternalLinks((string)$guide['body_html']) /* admin 受信任 HTML；輸出前拿掉指向未開頁面的站內連結 */ ?>
+        <?= guardInternalLinks($guideBody) /* admin 受信任 HTML（已換好自動店家名單）；輸出前拿掉指向未開頁面的站內連結 */ ?>
       </div>
     </section>
 
