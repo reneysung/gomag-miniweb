@@ -26,14 +26,14 @@ function guideRenderClientBlocks(PDO $db, int $guideId, string $html): array {
     $cityMap = getCityMap();
 
     $html = preg_replace_callback('/<!--clients:([a-z0-9-]+)-->/', function ($m) use ($db, $guideId, $cityMap, &$items) {
-        $st = $db->prepare("SELECT cl.id, cl.slug, cl.subdomain, cl.brand_name, cl.city_slug, cl.address,
+        $st = $db->prepare("SELECT cl.id, cl.slug, cl.subdomain, COALESCE(NULLIF(b.display_name,''), cl.brand_name) AS brand_name, cl.city_slug, cl.address,
                    cl.logo_path, cl.hero_image_path, cl.hero_image_fit,
                    COALESCE(b.blurb,'') AS blurb, COALESCE(b.type_label,'') AS type_label, COALESCE(b.sort_order, 999) AS so
             FROM clients cl
             JOIN client_service_keywords csk ON csk.client_id = cl.id
             JOIN service_keywords sk ON sk.id = csk.service_keyword_id AND sk.is_active = 1
             LEFT JOIN guide_client_blurbs b ON b.guide_id = ? AND b.client_id = cl.id
-            WHERE cl.is_active = 1 AND COALESCE(cl.is_placeholder, 0) = 0
+            WHERE cl.is_active = 1 AND COALESCE(cl.is_placeholder, 0) = 0 AND COALESCE(b.hidden, 0) = 0
               AND COALESCE(NULLIF(sk.page_slug, ''), sk.slug) = ?
             GROUP BY cl.id
             ORDER BY so, cl.id");
