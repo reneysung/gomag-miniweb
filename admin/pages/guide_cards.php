@@ -158,7 +158,7 @@ require_once __DIR__ . '/../includes/layout_head.php';
     elseif ($photo === '' && ($fb = trim((string)($c['logo_path'] ?: $c['hero_image_path']))) !== '') { $thumb = mediaUrl($fb); $fit = true; }
     $logoOk = guideLogoOk((string)$c['logo_path']);
 ?>
-<form method="POST" enctype="multipart/form-data" class="card" id="c<?= (int)$c['id'] ?>" style="margin-bottom:14px;<?= $c['hidden'] ? ' background:#f3f3f3;' : '' ?>">
+<form method="POST" enctype="multipart/form-data" class="card" id="c<?= (int)$c['id'] ?>" style="margin-bottom:14px; scroll-margin-top:80px;<?= $c['hidden'] ? ' background:#f3f3f3;' : '' ?>">
   <input type="hidden" name="_token" value="<?= h(csrfToken()) ?>">
   <input type="hidden" name="client_id" value="<?= (int)$c['id'] ?>">
   <div class="card-body" style="display:grid; grid-template-columns:240px 1fr; gap:18px;">
