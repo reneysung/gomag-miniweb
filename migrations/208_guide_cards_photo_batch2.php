@@ -22,7 +22,7 @@ $rows = [
     [66, 94, 'uploads/guides/cards/c94.jpg', 0],
     [66, 161, 'uploads/guides/cards/c161.jpg', 0],
     [66, 222, 'uploads/guides/cards/c222.jpg', 0],
-    [66, 221, 'uploads/guides/cards/c221.jpg', 0],
+    [66, 221, 'uploads/guides/cards/c221b.jpg', 0],
     [67, 67, 'uploads/guides/cards/c67.jpg', 0],
     [67, 152, 'uploads/guides/cards/c152.jpg', 0],
     [67, 45, 'uploads/guides/cards/c45.jpg', 0],
