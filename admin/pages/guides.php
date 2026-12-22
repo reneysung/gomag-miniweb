@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$rows = $db->query("SELECT id, slug, title, status, city_slug, category_id, published_at FROM guides ORDER BY (status='published') DESC, COALESCE(published_at, created_at) DESC")->fetchAll();
+$rows = $db->query("SELECT id, slug, title, status, city_slug, category_id, published_at, (body_html LIKE '%<!--clients:%') AS has_list FROM guides ORDER BY (status='published') DESC, COALESCE(published_at, created_at) DESC")->fetchAll();
 $catById = [];
 foreach ($cats as $c) $catById[(int)$c['id']] = $c;
 
@@ -199,7 +199,7 @@ require_once __DIR__ . '/../includes/layout_head.php';
         <th style="padding:12px; text-align:left;">標題</th>
         <th style="padding:12px; text-align:left; width:160px;">掛點</th>
         <th style="padding:12px; text-align:center; width:90px;">狀態</th>
-        <th style="padding:12px; text-align:right; width:200px;">操作</th>
+        <th style="padding:12px; text-align:right; width:300px;">操作</th>
       </tr></thead>
       <tbody>
       <?php foreach ($rows as $r):
@@ -222,6 +222,7 @@ require_once __DIR__ . '/../includes/layout_head.php';
         </td>
         <td style="padding:12px; text-align:right; white-space:nowrap;">
           <a href="<?= BASE_URL ?>/guide/<?= h($r['slug']) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">🔍 預覽</a>
+          <?php if (!empty($r['has_list'])): ?><a href="<?= BASE_URL ?>/admin/pages/guide_cards.php?guide=<?= (int)$r['id'] ?>" class="btn btn-sm btn-ghost">🏪 名單卡片</a><?php endif; ?>
           <a href="?edit=<?= (int)$r['id'] ?>" class="btn btn-sm btn-primary">編輯</a>
         </td>
       </tr>

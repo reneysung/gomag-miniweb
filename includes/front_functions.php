@@ -61,7 +61,8 @@ function deriveCitySlug(string $address): ?string {
     if (!preg_match($re, $address, $m)) return null;
     $name = str_replace('臺', '台', $m[1]);
     // 縣轄市歸所屬縣（屏東市屬屏東縣…cities 表只有縣名）
-    $name = ['屏東市' => '屏東縣', '台東市' => '台東縣', '宜蘭市' => '宜蘭縣', '花蓮市' => '花蓮縣'][$name] ?? $name;
+    // 新竹縣（竹北等）cities 表沒有，先歸 hsinchu（cities.name=新竹），2026-12-22 佳傳驗屋
+    $name = ['屏東市' => '屏東縣', '台東市' => '台東縣', '宜蘭市' => '宜蘭縣', '花蓮市' => '花蓮縣', '新竹縣' => '新竹市'][$name] ?? $name;
     return $nameToSlug[$name] ?? null;
 }
 
