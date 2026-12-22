@@ -142,13 +142,18 @@ c7cf5e3 Initial commit + Phase A: gomag design system foundation
 - `guides` — 攻略文（`slug, title, body_html, city_slug, category_id, status, published_at`）；城市專屬優先。
 - `clients.city_slug` — 從地址 deriveCitySlug() 推導（2026-05-21 修郵遞區號/台灣前綴 bug，21 家歸位）。
 
-### 4 個示範客戶（已遷移到 blocks）
-| ID | Slug | 分類 | Blocks |
-|---|---|---|---|
-| 1 | xusen | 居家服務 | service + faq |
-| 3 | 062281421 | 美容美髮 | service + pricing + faq |
-| 10 | happysteakcyi | 餐飲美食 | menu + faq |
-| 18 | carbeauty2 | 汽車服務 | service + portfolio + pricing + faq |
+### 目前使用 blocks 的店家（2026-12-22 盤點，上架中）
+| ID | Slug | 店家 | 分類 | Blocks |
+|---|---|---|---|---|
+| 3 | 062281421 | 綝綝美甲美睫紋繡 | 美容美髮 | service + pricing + faq |
+| 213 | artru | 亞筑室內設計 | 居家服務 | service + portfolio + pricing + faq |
+| 214 | lanhung | 聯漢室內設計 | 居家服務 | service + portfolio + pricing + faq |
+| 161 | catering | 聞香閣宴會餐廳 | 餐飲美食 | pricing + faq |
+| 222 | cateringkh | 聞香閣高雄外燴 | 餐飲美食 | pricing + faq |
+| 220 | oishii | 奧喜長崎蛋糕 | 餐飲美食 | service |
+| 221 | hongchu | 洪廚囍宴 | 餐飲美食 | faq |
+
+（原本的示範客戶 xusen#1 已不存在、happysteakcyi#10 與 carbeauty2#18 已下架。）
 
 其他 203 家走舊 services/cases/faqs fallback，視覺不變。
 
