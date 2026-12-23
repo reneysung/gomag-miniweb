@@ -103,8 +103,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $guide) {
 // 這篇的所有候選店家（含已隱藏的，才能取消隱藏）
 $cards = [];
 if ($guide) {
-    preg_match_all('/<!--clients:([a-z0-9-]+)-->/', $guide['body_html'], $mm);
-    foreach (array_unique($mm[1]) as $svc) {
+    preg_match_all('/<!--clients:([a-z0-9-]+(?:,[a-z0-9-]+)*)-->/', $guide['body_html'], $mm);
+    $svcs = [];
+    foreach ($mm[1] as $grp) foreach (explode(',', $grp) as $s) $svcs[] = $s;   // 記號可放多個服務，用逗號分開
+    foreach (array_unique($svcs) as $svc) {
         $st = $db->prepare("SELECT cl.id, cl.slug, cl.subdomain, cl.brand_name, cl.city_slug, cl.address, cl.logo_path, cl.hero_image_path,
                    COALESCE(b.display_name,'') AS display_name, COALESCE(b.blurb,'') AS blurb, COALESCE(b.type_label,'') AS type_label,
                    COALESCE(b.sort_order, 999) AS so, COALESCE(b.hidden, 0) AS hidden, COALESCE(b.photo,'') AS photo, COALESCE(b.hide_logo, 0) AS hide_logo

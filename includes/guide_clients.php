@@ -51,7 +51,10 @@ function guideRenderClientBlocks(PDO $db, int $guideId, string $html): array {
     $cityMap = getCityMap();
     $jump = [];   // [短縣市名 => 家數]，給頂端那條提示用
 
-    $html = preg_replace_callback('/<!--clients:([a-z0-9-]+)-->/', function ($m) use ($db, $guideId, $cityMap, &$items, &$jump) {
+    // 可放多個服務，用逗號分開：<!--clients:eyelash,facial,spa-->（2026-12-23 起）
+    $html = preg_replace_callback('/<!--clients:([a-z0-9-]+(?:,[a-z0-9-]+)*)-->/', function ($m) use ($db, $guideId, $cityMap, &$items, &$jump) {
+        $slugs = array_values(array_unique(explode(',', $m[1])));
+        $ph = implode(',', array_fill(0, count($slugs), '?'));
         $st = $db->prepare("SELECT cl.id, cl.slug, cl.subdomain, COALESCE(NULLIF(b.display_name,''), cl.brand_name) AS brand_name, cl.city_slug, cl.address, cl.phone,
                    cl.logo_path, cl.hero_image_path,
                    COALESCE(b.blurb,'') AS blurb, COALESCE(b.type_label,'') AS type_label, COALESCE(b.sort_order, 999) AS so,
@@ -61,10 +64,10 @@ function guideRenderClientBlocks(PDO $db, int $guideId, string $html): array {
             JOIN service_keywords sk ON sk.id = csk.service_keyword_id AND sk.is_active = 1
             LEFT JOIN guide_client_blurbs b ON b.guide_id = ? AND b.client_id = cl.id
             WHERE cl.is_active = 1 AND COALESCE(cl.is_placeholder, 0) = 0 AND COALESCE(b.hidden, 0) = 0
-              AND COALESCE(NULLIF(sk.page_slug, ''), sk.slug) = ?
+              AND COALESCE(NULLIF(sk.page_slug, ''), sk.slug) IN ($ph)
             GROUP BY cl.id
             ORDER BY so, cl.id");
-        $st->execute([$guideId, $m[1]]);
+        $st->execute(array_merge([$guideId], $slugs));
         $byCity = [];
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $cl) $byCity[$cl['city_slug'] ?: 'other'][] = $cl;
         if (!$byCity) return '';
