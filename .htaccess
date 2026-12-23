@@ -66,13 +66,13 @@ RewriteRule ^ - [G,L]
 # 主站 gomag.com.tw（無子網域）不會 match；www / 062051129 / xusen 排除
 # 062051129 另有獨立 docroot，本檔對它不生效，排除僅為保險
 # xusen 已於上方 301 跳轉，這裡再排除避免 fallthrough
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
 RewriteRule ^$ site/index.php?sub=%1 [L,QSA]
 
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
@@ -80,7 +80,7 @@ RewriteRule ^(services|cases|testimonials|contact)/?$ site/$1.php?sub=%1 [L,QSA]
 
 # ── Mini-site 服務詳細頁：/services/{slug} → site/service_detail.php?sub=%1&svc_slug=$1 ──
 # 旭森風格：每服務獨立 URL（長尾詞 SEO）。slug 可能含中文字符。
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
@@ -88,36 +88,36 @@ RewriteRule ^services/([^/?]+)/?$ site/service_detail.php?sub=%1&svc_slug=$1 [L,
 
 # ── Mini-site 案例地區頁：/cases/taichung|changhua → site/cases.php?sub=%1&region=$1 ──
 # 必須放在下方 /cases/{slug} 規則之前，否則 taichung/changhua 會被當成 case slug 進 case_detail
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
-RewriteRule ^cases/(taichung|changhua)/?$ site/cases.php?sub=%1&region=$1 [L,QSA]
+RewriteRule ^cases/(taichung|changhua|taitung|kaohsiung)/?$ site/cases.php?sub=%1&region=$1 [L,QSA]
 
 # ── Mini-site 城市頁：{sub}.gomag.com.tw/{city-slug} → site/index.php?sub=%1&city=$1 ──
 # 多縣市方案：白名單 12 縣市，避免跟 /services /cases /column /contact 等路徑衝突
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
 RewriteRule ^(tainan|kaohsiung|chiayi|taichung|taipei|newtaipei|taoyuan|taitung|pingtung|hsinchu|yilan|hualien|changhua)/?$ site/index.php?sub=%1&city=$1 [L,QSA]
 
 # ── Mini-site 案例詳細頁：/cases/{slug} → site/case_detail.php?sub=%1&case_slug=$1 ──
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
 RewriteRule ^cases/([^/?]+)/?$ site/case_detail.php?sub=%1&case_slug=$1 [L,QSA,B]
 
 # ── Mini-site 專欄列表：/column → site/articles.php?sub=%1 ──
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]
 RewriteRule ^column/?$ site/articles.php?sub=%1 [L,QSA]
 
 # ── Mini-site 專欄文章：/column/{slug} → site/article_detail.php?sub=%1&slug=$1 ──
-RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.gomag\.com\.tw$ [NC]
+RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.(gomag|wmf)\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^www\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^062051129\.gomag\.com\.tw$ [NC]
 RewriteCond %{HTTP_HOST} !^xusen\.gomag\.com\.tw$ [NC]

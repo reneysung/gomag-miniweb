@@ -31,7 +31,7 @@ if (!empty($_mr['render'])) {
         $site['seo']['cases'] = array_merge($site['seo']['cases'] ?? [], array_filter($site['seo']['cases_' . $_rg]));
         $canonicalUrl = (IS_LOCAL || IS_STAGING)
             ? BASE_URL . '/site/cases.php?sub=' . urlencode($sub) . '&region=' . $_rg
-            : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/cases/' . $_rg;
+            : 'https://' . $sub . '.' . currentMinisiteDomain() . '/cases/' . $_rg;
     }
     require __DIR__ . '/layout_head.php';
     require $_mr['render'];

@@ -66,7 +66,7 @@ $metaDesc   = !empty($service['short_desc'])
 if (IS_LOCAL || IS_STAGING) {
     $canonicalUrl = BASE_URL . '/site/service_detail.php?sub=' . urlencode($sub) . '&svc_slug=' . urlencode($svcSlug);
 } else {
-    $canonicalUrl = 'https://' . $sub . '.' . MINISITE_DOMAIN . '/services/' . urlencode($svcSlug);
+    $canonicalUrl = 'https://' . $sub . '.' . currentMinisiteDomain() . '/services/' . urlencode($svcSlug);
 }
 
 // og image
@@ -87,6 +87,20 @@ $seo = [
 ];
 $site['seo']['service_detail'] = $seo;
 $site['_current_service'] = $service;  // 給 outputJsonLd() 用
+
+// ─── Mini-site template service_detail 路由（Phase 4 補齊，同 case_detail 手法）───
+// 模板沒有 service_detail.php 就 fallback 到下方預設版型（向後相容）
+require_once __DIR__ . '/../includes/minisite_template_loader.php';
+$_mtplSd = $client['minisite_template'] ?? '_default';
+if ($_mtplSd !== '_default') {
+    $_sdRender = minisiteTemplateRenderPath($_mtplSd, 'service_detail');
+    if ($_sdRender) {
+        require __DIR__ . '/layout_head.php';
+        require $_sdRender;
+        require __DIR__ . '/layout_foot.php';
+        exit;
+    }
+}
 
 require __DIR__ . '/layout_head.php';
 ?>

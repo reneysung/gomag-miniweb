@@ -3,6 +3,12 @@
 // includes/front_functions.php  ─  前台共用函式（子網域版）
 // ============================================================
 
+// 防禦：MINISITE_DOMAINS 定義在 config.php（gitignored，每環境各一份）。
+// 若某環境的 config.php 尚未加這個常數，fallback 成單一預設域名，避免 fatal。
+if (!defined('MINISITE_DOMAINS')) {
+    define('MINISITE_DOMAINS', defined('MINISITE_DOMAIN') ? [MINISITE_DOMAIN] : ['gomag.com.tw']);
+}
+
 /**
  * 同店多筆 → 已 301 到主檔的 slug。各 listing 頁（sitemap / category /
  * city / search）排除這些 slug 不再顯示。store.php $slug_redirects 使用
@@ -82,14 +88,42 @@ function getSubdomain(): string {
         ?? '';
     if ($env) return strtolower(trim($env));
 
-    // 2. 從 HTTP_HOST 解析
-    $host = $_SERVER['HTTP_HOST'] ?? '';
-    if (preg_match('/^([a-z0-9-]+)\.gomag\.com\.tw$/i', $host, $m)) {
-        return strtolower($m[1]);
+    // 2. 從 HTTP_HOST 解析（支援多個白牌域名 gomag.com.tw / wmf.com.tw…）
+    $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+    foreach (MINISITE_DOMAINS as $d) {
+        $dq = preg_quote($d, '/');
+        if (preg_match('/^([a-z0-9-]+)\.' . $dq . '$/', $host, $m)) {
+            return $m[1];
+        }
     }
 
     // 3. 本機開發：GET 參數
     return strtolower(trim($_GET['sub'] ?? $_GET['slug'] ?? ''));
+}
+
+/**
+ * 目前這個請求所在的小官網白牌域名（依 HTTP_HOST 判斷）。
+ * 用於「自己這頁的網址」：canonical / nav / favicon / og:url。
+ * 這些一定在該客戶自己的子網域請求下產生，所以跟著當前 host 走最準。
+ * 比對不到（例：www.gomag.com.tw 主站或本機）→ 回預設 MINISITE_DOMAIN。
+ */
+function currentMinisiteDomain(): string {
+    $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+    foreach (MINISITE_DOMAINS as $d) {
+        if ($host === $d || str_ends_with($host, '.' . $d)) return $d;
+    }
+    return MINISITE_DOMAIN;
+}
+
+/**
+ * 某客戶的小官網白牌域名（依 clients.minisite_domain 欄位）。
+ * 用於「連到別家客戶」的情境：主站目錄卡片 / sitemap / store 頁 / 後台預覽連結，
+ * 這些請求的 host 不是該客戶的子網域，不能用 currentMinisiteDomain()。
+ * 欄位空 → 回預設 MINISITE_DOMAIN（gomag 舊客戶，零變動）。
+ */
+function clientMinisiteDomain(array $cl): string {
+    $d = trim((string)($cl['minisite_domain'] ?? ''));
+    return $d !== '' ? $d : MINISITE_DOMAIN;
 }
 
 /**
@@ -107,8 +141,8 @@ function siteUrl(string $sub, string $page = ''): string {
         }
         return BASE_URL . '/site/' . $page . '.php?sub=' . urlencode($sub);
     }
-    // 正式：子網域 + pretty URL（mini-site 走獨立白牌域名 wmf.com.tw）
-    $base = 'https://' . $sub . '.' . MINISITE_DOMAIN;
+    // 正式：子網域 + pretty URL（自己這頁 → 跟當前 host 的白牌域名走）
+    $base = 'https://' . $sub . '.' . currentMinisiteDomain();
     if (!$page || $page === 'index') return $base . '/';
     return $base . '/' . $page;
 }
@@ -124,11 +158,11 @@ function siteUrl(string $sub, string $page = ''): string {
  */
 function clientPublicUrl(array $cl): string {
     $sub = $cl['subdomain'] ?: $cl['slug'];
-    // 1. mini-site 優先
+    // 1. mini-site 優先（連到該客戶自己的白牌域名）
     if (!empty($cl['has_minisite'])) {
         return (IS_LOCAL || IS_STAGING)
             ? BASE_URL . '/site/index.php?sub=' . urlencode($sub)
-            : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/';
+            : 'https://' . $sub . '.' . clientMinisiteDomain($cl) . '/';
     }
     // 2. 外部官網
     if (!empty($cl['external_website_url']) && filter_var($cl['external_website_url'], FILTER_VALIDATE_URL)) {

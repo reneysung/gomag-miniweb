@@ -168,7 +168,8 @@ $portfolios = $cases ?? [];
       <div class="ed-divider animate-in delay-1"></div>
       <p class="animate-in delay-2"><?= h($tagline ?: '空間敘事・職人工藝・住的剛剛好') ?></p>
       <div class="ed-hero-meta animate-in delay-3">
-        <?php if ($address): ?><span>📍 <?= h(mb_strimwidth($address, 0, 30)) ?></span><?php endif; ?>
+        <?php if ($address): ?><span>📍 <?= h($address) ?></span><?php endif; ?>
+        <?php if (!empty($client['address2'])): ?><span>📍 <?= h($client['address2']) ?></span><?php endif; ?>
         <?php if ($phone): ?><span>📞 <?= h($phone) ?></span><?php endif; ?>
       </div>
     </div>
@@ -297,6 +298,9 @@ $portfolios = $cases ?? [];
       <?php if ($phoneRaw): ?>
       <a href="tel:<?= h($phoneRaw) ?>" class="ed-cta-btn primary">📞 <?= h($phone) ?></a>
       <?php endif; ?>
+      <?php if (!empty($client['mobile_phone'])): ?>
+      <a href="tel:<?= h(preg_replace('/[^0-9+]/','',$client['mobile_phone'])) ?>" class="ed-cta-btn primary">📱 <?= h($client['mobile_phone']) ?></a>
+      <?php endif; ?>
       <?php if ($lineUrl): ?>
       <a href="<?= h($lineUrl) ?>" target="_blank" class="ed-cta-btn">💬 LINE 預約</a>
       <?php endif; ?>
@@ -305,6 +309,7 @@ $portfolios = $cases ?? [];
     <div class="ed-contact-meta">
       <?php if ($hours): ?><div>🕐 <?= nl2br(h($hours)) ?></div><?php endif; ?>
       <?php if ($address): ?><div>📍 <?= h($address) ?></div><?php endif; ?>
+      <?php if (!empty($client['address2'])): ?><div>📍 <?= h($client['address2']) ?></div><?php endif; ?>
     </div>
   </div>
 </section>

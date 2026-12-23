@@ -46,10 +46,10 @@ $_albumCount = function (array $c) use ($_docroot): int {
 };
 $_caseUrl = fn(array $c) => (IS_LOCAL || IS_STAGING)
     ? BASE_URL . '/site/case_detail.php?sub=' . urlencode($sub) . '&case_slug=' . urlencode((string)$c['slug'])
-    : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/cases/' . rawurlencode((string)$c['slug']);
+    : 'https://' . $sub . '.' . currentMinisiteDomain() . '/cases/' . rawurlencode((string)$c['slug']);
 $_regionUrl = fn(string $r) => (IS_LOCAL || IS_STAGING)
     ? BASE_URL . '/site/cases.php?sub=' . urlencode($sub) . ($r ? '&region=' . $r : '')
-    : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/cases' . ($r ? '/' . $r : '');
+    : 'https://' . $sub . '.' . currentMinisiteDomain() . '/cases' . ($r ? '/' . $r : '');
 ?>
 <div class="gn">
 

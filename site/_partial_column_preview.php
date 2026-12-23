@@ -26,7 +26,7 @@ if ($_latestArticles):
       <?php foreach ($_latestArticles as $_a):
           $_aUrl = (IS_LOCAL || IS_STAGING)
               ? BASE_URL . '/site/article_detail.php?sub=' . urlencode($sub) . '&slug=' . urlencode($_a['slug'])
-              : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column/' . rawurlencode($_a['slug']);
+              : 'https://' . $sub . '.' . currentMinisiteDomain() . '/column/' . rawurlencode($_a['slug']);
           $_aCover = $_a['cover_image'] ? BASE_URL . '/' . h($_a['cover_image']) : '';
           $_aDate  = $_a['published_at'] ?: $_a['created_at'];
       ?>
@@ -52,7 +52,7 @@ if ($_latestArticles):
       <?php endforeach; ?>
     </div>
     <div class="animate-in" style="text-align:center;margin-top:36px">
-      <a href="<?= h((IS_LOCAL || IS_STAGING) ? BASE_URL . '/site/articles.php?sub=' . urlencode($sub) : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column') ?>" class="btn btn-outline">看全部文章 →</a>
+      <a href="<?= h((IS_LOCAL || IS_STAGING) ? BASE_URL . '/site/articles.php?sub=' . urlencode($sub) : 'https://' . $sub . '.' . currentMinisiteDomain() . '/column') ?>" class="btn btn-outline">看全部文章 →</a>
     </div>
   </div>
 </section>

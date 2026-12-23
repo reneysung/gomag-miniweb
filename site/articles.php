@@ -13,7 +13,14 @@ $site = loadSiteData($sub);
 if (!$site) { http_response_code(404); die('網站不存在或已停用'); }
 if (empty($site['client']['has_minisite'])) { http_response_code(404); die('未啟用小官網'); }
 
+$slug    = $sub;
+$pageKey = 'articles';
+$client  = $site['client'];
+$social  = $site['social'];
+
 // 模板系統 sub-page 路由（articles 通常不放在 pages，會 302 回首頁）
+// ⚠️ 變數設定必須在 dispatch 之前——render 分支會直接 require layout_head，
+//    layout_head 需要 $client/$pageKey（2026-07-15 修：原本順序相反導致模板客戶 /column 500）
 require_once __DIR__ . '/../includes/minisite_template_loader.php';
 $_mr = minisiteSubpageRoute('articles', $sub, $site['client']);
 if (!empty($_mr['redirect'])) {
@@ -29,11 +36,6 @@ if (!empty($_mr['render'])) {
     exit;
 }
 
-$slug    = $sub;
-$pageKey = 'articles';
-$client  = $site['client'];
-$social  = $site['social'];
-
 // 撈該 client 所有 articles
 $db = getDB();
 $stmt = $db->prepare("SELECT id, slug, title, summary, cover_image, category, published_at, created_at
@@ -48,7 +50,7 @@ $metaDesc  = "{$client['brand_name']}專業知識文章、案例分享、選購�
 if (IS_LOCAL || IS_STAGING) {
     $canonicalUrl = BASE_URL . '/site/articles.php?sub=' . urlencode($sub);
 } else {
-    $canonicalUrl = 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column';
+    $canonicalUrl = 'https://' . $sub . '.' . currentMinisiteDomain() . '/column';
 }
 
 // seo_settings 表有設就用 DB 值，否則 fallback 用上方寫死的預設
@@ -77,11 +79,11 @@ require __DIR__ . '/layout_head.php';
         <?php foreach ($articles as $a):
           $url = (IS_LOCAL || IS_STAGING)
               ? BASE_URL . '/site/article_detail.php?sub=' . urlencode($sub) . '&slug=' . urlencode($a['slug'])
-              : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column/' . rawurlencode($a['slug']);
+              : 'https://' . $sub . '.' . currentMinisiteDomain() . '/column/' . rawurlencode($a['slug']);
           $cover = $a['cover_image'] ? BASE_URL . '/' . h($a['cover_image']) : '';
           $date  = $a['published_at'] ?: $a['created_at'];
         ?>
-        <a href="<?= h($url) ?>" style="display:block;background:#fff;border:1px solid rgba(var(--g-ink-rgb),.08);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.04);transition:all .2s;color:var(--g-ink);text-decoration:none">
+        <a class="column-list-card" href="<?= h($url) ?>" style="display:block;background:#fff;border:1px solid rgba(var(--g-ink-rgb),.08);border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.04);transition:all .2s;color:var(--g-ink);text-decoration:none">
           <?php if ($cover): ?>
             <div style="aspect-ratio:16/10;background:url('<?= h($cover) ?>') center/cover"></div>
           <?php else: ?>

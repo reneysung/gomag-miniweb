@@ -58,7 +58,7 @@ $metaDesc  = !empty($case['description'])
 if (IS_LOCAL || IS_STAGING) {
     $canonicalUrl = BASE_URL . '/site/case_detail.php?sub=' . urlencode($sub) . '&case_slug=' . urlencode($caseSlug);
 } else {
-    $canonicalUrl = 'https://' . $sub . '.' . MINISITE_DOMAIN . '/cases/' . urlencode($caseSlug);
+    $canonicalUrl = 'https://' . $sub . '.' . currentMinisiteDomain() . '/cases/' . urlencode($caseSlug);
 }
 
 // before/after 圖（單檔 path 或資料夾 → caseThumb()）
@@ -77,7 +77,36 @@ $seo = [
     'og_title'   => $metaTitle,
 ];
 $site['seo']['case_detail'] = $seo;
+
+// ── 相簿 glob（提前到 schema 渲染前，讓 ImageObject array 拿得到）──
+$_docroot      = dirname(__DIR__);
+$_beforeFolder = !empty($case['before_image']) ? $_docroot . '/' . dirname($case['before_image']) : '';
+$_afterFolder  = !empty($case['after_image'])  ? $_docroot . '/' . dirname($case['after_image'])  : '';
+$_beforeImgs = ($_beforeFolder && is_dir($_beforeFolder)) ? (glob($_beforeFolder . '/*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: []) : [];
+$_afterImgs  = ($_afterFolder  && is_dir($_afterFolder))  ? (glob($_afterFolder  . '/*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: []) : [];
+sort($_beforeImgs); sort($_afterImgs);
+$_beforeImgs = array_slice($_beforeImgs, 0, 60);
+$_afterImgs  = array_slice($_afterImgs,  0, 60);
+$_relBefore = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_beforeImgs);
+$_relAfter  = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_afterImgs);
+
+// 給 seo_schema.php Article 段用（最多 10 張，符合 Google Article rich result image array 推薦數量）
+$case['_album_images'] = array_slice($_relAfter ?: $_relBefore, 0, 10);
 $site['_current_case'] = $case;
+
+// ─── Mini-site template case_detail 路由（Phase 4 補齊：案例內頁也吃客戶模板）───
+// 模板沒有 case_detail.php 就 fallback 到下方預設版型（向後相容，其他客戶不受影響）
+require_once __DIR__ . '/../includes/minisite_template_loader.php';
+$_mtplCd = $client['minisite_template'] ?? '_default';
+if ($_mtplCd !== '_default') {
+    $_cdRender = minisiteTemplateRenderPath($_mtplCd, 'case_detail');
+    if ($_cdRender) {
+        require __DIR__ . '/layout_head.php';
+        require $_cdRender;
+        require __DIR__ . '/layout_foot.php';
+        exit;
+    }
+}
 
 require __DIR__ . '/layout_head.php';
 ?>
@@ -95,7 +124,7 @@ require __DIR__ . '/layout_head.php';
       <span style="margin:0 6px"> / </span>
       <span style="opacity:.85"><?= h($case['title']) ?></span>
     </nav>
-    <h1 style="font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;line-height:1.35;margin-bottom:14px;letter-spacing:.02em">
+    <h1 class="ed-section-title" style="font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;line-height:1.35;margin-bottom:14px;letter-spacing:.02em">
       <?= h($case['title']) ?>
     </h1>
     <div style="display:inline-flex;flex-wrap:wrap;gap:14px;font-size:.9rem;opacity:.85;justify-content:center">
@@ -106,27 +135,15 @@ require __DIR__ . '/layout_head.php';
   </div>
 </section>
 
-<!-- Before / After 相簿（掃 before/after 資料夾，各最多 15 張）+ 點圖放大 lightbox -->
-<?php
-$_docroot      = dirname(__DIR__);
-$_beforeFolder = !empty($case['before_image']) ? $_docroot . '/' . dirname($case['before_image']) : '';
-$_afterFolder  = !empty($case['after_image'])  ? $_docroot . '/' . dirname($case['after_image'])  : '';
-$_beforeImgs = ($_beforeFolder && is_dir($_beforeFolder)) ? (glob($_beforeFolder . '/*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: []) : [];
-$_afterImgs  = ($_afterFolder  && is_dir($_afterFolder))  ? (glob($_afterFolder  . '/*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}', GLOB_BRACE) ?: []) : [];
-sort($_beforeImgs); sort($_afterImgs);
-$_beforeImgs = array_slice($_beforeImgs, 0, 15);
-$_afterImgs  = array_slice($_afterImgs,  0, 15);
-$_relBefore = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_beforeImgs);
-$_relAfter  = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_afterImgs);
-?>
+<!-- Before / After 相簿（相簿 glob 已在 head 前完成，這裡直接用 $_relBefore / $_relAfter） -->
 <?php if ($_relBefore || $_relAfter): ?>
 <section class="section">
   <div class="container">
     <?php // 只有單一相簿（無前後分類，例如完工照或客戶自製對比拼圖）→ 標題不寫 Before/After ?>
-    <h2 style="font-size:1.4rem;font-weight:900;margin-bottom:24px;color:var(--g-ink);text-align:center"><?= $_relBefore ? 'Before / After 對比相簿' : '施工相簿' ?></h2>
+    <h2 class="ed-section-title" style="font-size:1.4rem;font-weight:900;margin-bottom:24px;color:var(--g-ink);text-align:center"><?= $_relBefore ? 'Before / After 對比相簿' : '施工相簿' ?></h2>
 
     <?php if ($_relBefore): ?>
-    <h3 style="font-size:1rem;font-weight:700;color:var(--g-ink);margin:8px 0 12px;display:flex;align-items:center;gap:8px">📷 施作前 <span style="font-size:.78rem;color:#888;font-weight:500">(<?= count($_relBefore) ?> 張)</span></h3>
+    <h3 class="ed-section-title" style="font-size:1rem;font-weight:700;color:var(--g-ink);margin:8px 0 12px;display:flex;align-items:center;gap:8px">📷 施作前 <span style="font-size:.78rem;color:#888;font-weight:500">(<?= count($_relBefore) ?> 張)</span></h3>
     <div class="case-album" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:32px">
       <?php foreach ($_relBefore as $_p): ?>
       <a class="case-album-item" href="<?= BASE_URL . '/' . h($_p) ?>" data-lb style="display:block;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#f5f5f5">
@@ -137,7 +154,7 @@ $_relAfter  = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_a
     <?php endif; ?>
 
     <?php if ($_relAfter): ?>
-    <h3 style="font-size:1rem;font-weight:700;color:var(--g-accent);margin:8px 0 12px;display:flex;align-items:center;gap:8px"><?= $_relBefore ? '✨ 施作後' : '📷 施工紀錄' ?> <span style="font-size:.78rem;color:#888;font-weight:500">(<?= count($_relAfter) ?> 張)</span></h3>
+    <h3 class="ed-section-title" style="font-size:1rem;font-weight:700;color:var(--g-accent);margin:8px 0 12px;display:flex;align-items:center;gap:8px"><?= $_relBefore ? '✨ 施作後' : '📷 施工紀錄' ?> <span style="font-size:.78rem;color:#888;font-weight:500">(<?= count($_relAfter) ?> 張)</span></h3>
     <div class="case-album" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px">
       <?php foreach ($_relAfter as $_p): ?>
       <a class="case-album-item" href="<?= BASE_URL . '/' . h($_p) ?>" data-lb style="display:block;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#f5f5f5">
@@ -205,7 +222,7 @@ $_relAfter  = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_a
 
       <!-- CTA -->
       <div style="margin-top:48px;padding:32px;background:var(--g-bg-alt);border-radius:14px;text-align:center">
-        <h3 style="font-size:1.2rem;font-weight:800;margin-bottom:8px;color:var(--g-ink)">想要類似的成果嗎？</h3>
+        <h3 class="ed-section-title" style="font-size:1.2rem;font-weight:800;margin-bottom:8px;color:var(--g-ink)">想要類似的成果嗎？</h3>
         <p style="color:#666;margin-bottom:20px"><?= h($city) ?>地區免費丈量、現場估價、無壓力諮詢</p>
         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
           <?php if ($phone): ?>
@@ -224,7 +241,7 @@ $_relAfter  = array_map(fn($f) => ltrim(substr($f, strlen($_docroot)), '/'), $_a
 <?php if ($relatedCases): ?>
 <section class="section" style="background:var(--g-bg-alt);padding:64px 0">
   <div class="container">
-    <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:24px;color:var(--g-ink);text-align:center">其他案例</h2>
+    <h2 class="ed-section-title" style="font-size:1.3rem;font-weight:800;margin-bottom:24px;color:var(--g-ink);text-align:center">其他案例</h2>
     <div class="grid-3" style="gap:20px">
       <?php foreach ($relatedCases as $rc):
         $rcImg = !empty($rc['after_image']) ? caseThumb($rc['after_image']) : (!empty($rc['before_image']) ? caseThumb($rc['before_image']) : '');

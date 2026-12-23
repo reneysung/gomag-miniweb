@@ -127,7 +127,7 @@ function minisiteSubpageRoute(string $page, string $sub, array $client): array {
     if (!isset($pages[$page])) {
         $homeUrl = (defined('IS_LOCAL') && (IS_LOCAL || IS_STAGING))
             ? BASE_URL . '/site/index.php?sub=' . urlencode($sub)
-            : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/';
+            : 'https://' . $sub . '.' . currentMinisiteDomain() . '/';
         return ['redirect' => $homeUrl];
     }
 

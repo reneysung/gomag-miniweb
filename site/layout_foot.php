@@ -24,11 +24,17 @@ $client  = $site['client'];
         <?php if ($phone): ?>
           <div class="footer-contact-item"><?= ($_hideEmoji ?? false) ? '' : '📞 ' ?><a href="tel:<?= h(preg_replace('/[^0-9+]/','',$phone)) ?>"><?= h($phone) ?></a></div>
         <?php endif; ?>
+        <?php if (!empty($client['mobile_phone'])): ?>
+          <div class="footer-contact-item"><?= ($_hideEmoji ?? false) ? '' : '📱 ' ?><a href="tel:<?= h(preg_replace('/[^0-9+]/','',$client['mobile_phone'])) ?>"><?= h($client['mobile_phone']) ?></a></div>
+        <?php endif; ?>
         <?php if ($client['email']): ?>
           <div class="footer-contact-item"><?= ($_hideEmoji ?? false) ? '' : '📧 ' ?><a href="mailto:<?= h($client['email']) ?>"><?= h($client['email']) ?></a></div>
         <?php endif; ?>
         <?php if ($client['address']): ?>
           <div class="footer-contact-item"><?= ($_hideEmoji ?? false) ? '' : '📍 ' ?><?= h($client['address']) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($client['address2'])): ?>
+          <div class="footer-contact-item"><?= ($_hideEmoji ?? false) ? '' : '📍 ' ?><?= h($client['address2']) ?></div>
         <?php endif; ?>
         <div class="footer-social">
           <?php // 一律用品牌 SVG logo（emoji/文字會爆出圓圈，且第三方按鈕需自訂樣式） ?>

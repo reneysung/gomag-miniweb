@@ -47,7 +47,7 @@ $metaDesc  = !empty($article['summary'])
 if (IS_LOCAL || IS_STAGING) {
     $canonicalUrl = BASE_URL . '/site/article_detail.php?sub=' . urlencode($sub) . '&slug=' . urlencode($artSlug);
 } else {
-    $canonicalUrl = 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column/' . urlencode($artSlug);
+    $canonicalUrl = 'https://' . $sub . '.' . currentMinisiteDomain() . '/column/' . urlencode($artSlug);
 }
 
 $ogImage = !empty($article['cover_image']) ? BASE_URL . '/' . $article['cover_image']
@@ -66,6 +66,19 @@ $seo = [
 $site['seo']['article_detail'] = $seo;
 $site['_current_article'] = $article;  // 給 outputJsonLd() 用
 
+// ─── Mini-site template article_detail 路由（Phase 4 補齊，同 case_detail 手法）───
+require_once __DIR__ . '/../includes/minisite_template_loader.php';
+$_mtplAd = $client['minisite_template'] ?? '_default';
+if ($_mtplAd !== '_default') {
+    $_adRender = minisiteTemplateRenderPath($_mtplAd, 'article_detail');
+    if ($_adRender) {
+        require __DIR__ . '/layout_head.php';
+        require $_adRender;
+        require __DIR__ . '/layout_foot.php';
+        exit;
+    }
+}
+
 require __DIR__ . '/layout_head.php';
 ?>
 
@@ -77,7 +90,7 @@ require __DIR__ . '/layout_head.php';
   <div class="container" style="position:relative;max-width:760px;text-align:center">
     <nav class="breadcrumb" style="color:rgba(255,255,255,.7);margin-bottom:14px;font-size:.85rem;justify-content:center;display:flex;flex-wrap:wrap">
       <a href="<?= siteUrl($sub) ?>" style="color:#fff">首頁</a><span style="margin:0 6px"> / </span>
-      <a href="<?= (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site/articles.php?sub=' . urlencode($sub) : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column' ?>" style="color:#fff">專欄</a>
+      <a href="<?= (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site/articles.php?sub=' . urlencode($sub) : 'https://' . $sub . '.' . currentMinisiteDomain() . '/column' ?>" style="color:#fff">專欄</a>
       <span style="margin:0 6px"> / </span><span style="opacity:.85"><?= h($article['title']) ?></span>
     </nav>
     <?php if ($article['category']): ?>
@@ -128,7 +141,7 @@ require __DIR__ . '/layout_head.php';
       <?php foreach ($relatedArticles as $ra):
         $rurl = (IS_LOCAL || IS_STAGING)
             ? BASE_URL . '/site/article_detail.php?sub=' . urlencode($sub) . '&slug=' . urlencode($ra['slug'])
-            : 'https://' . $sub . '.' . MINISITE_DOMAIN . '/column/' . rawurlencode($ra['slug']);
+            : 'https://' . $sub . '.' . currentMinisiteDomain() . '/column/' . rawurlencode($ra['slug']);
         $rcov = $ra['cover_image'] ? BASE_URL . '/' . h($ra['cover_image']) : '';
       ?>
         <a href="<?= h($rurl) ?>" style="display:block;background:#fff;border-radius:10px;overflow:hidden;color:var(--g-ink);text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.04)">

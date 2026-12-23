@@ -11,24 +11,28 @@ $db = getDB();
 
 // ── 判斷是否為 mini-site 子網域訪問（非 www / 非主站）──
 // 子網域訪問 → sitemap 只列該子網域自己的 URL（避免 cross-host sitemap）
-$host = $_SERVER['HTTP_HOST'] ?? '';
+$host = strtolower($_SERVER['HTTP_HOST'] ?? '');
 $subOnly = null;
-if (preg_match('/^([a-z0-9-]+)\.gomag\.com\.tw$/i', $host, $m) && strtolower($m[1]) !== 'www') {
-    $subOnly = strtolower($m[1]);
+foreach (MINISITE_DOMAINS as $_md) {
+    $_mdq = preg_quote($_md, '/');
+    if (preg_match('/^([a-z0-9-]+)\.' . $_mdq . '$/', $host, $m) && $m[1] !== 'www') {
+        $subOnly = $m[1];
+        break;
+    }
 }
 
 // 排除重複客戶（同店多筆 → 已 301 到主檔）— 集中於 getDuplicateSkipSlugs()
 $dupSkip = getDuplicateSkipSlugs();
 if ($subOnly) {
     // 子網域模式：只撈該 sub 的 client（且必須啟用且有 mini-site）
-    $stmt = $db->prepare("SELECT subdomain, slug, has_minisite, updated_at FROM clients WHERE is_active=1 AND has_minisite=1 AND (subdomain=? OR slug=?) LIMIT 1");
+    $stmt = $db->prepare("SELECT subdomain, slug, minisite_domain, has_minisite, updated_at FROM clients WHERE is_active=1 AND has_minisite=1 AND (subdomain=? OR slug=?) LIMIT 1");
     $stmt->execute([$subOnly, $subOnly]);
     $clients = $stmt->fetchAll();
     $cats = [];
 } else {
     // 主站模式：撈所有啟用 client + 排除重複 + 排除 placeholder（薄頁不進 sitemap）
     $ph = implode(',', array_fill(0, count($dupSkip), '?'));
-    $stmt = $db->prepare("SELECT subdomain, slug, has_minisite, updated_at FROM clients WHERE is_active=1 AND COALESCE(is_placeholder, 0) = 0 AND slug NOT IN ($ph) ORDER BY id");
+    $stmt = $db->prepare("SELECT subdomain, slug, minisite_domain, has_minisite, updated_at FROM clients WHERE is_active=1 AND COALESCE(is_placeholder, 0) = 0 AND slug NOT IN ($ph) ORDER BY id");
     $stmt->execute($dupSkip);
     $clients = $stmt->fetchAll();
     // 分類頁只收「至少 1 家有效店家」的分類：0 家的分類頁是空殼，進 sitemap 只會扣分
@@ -218,7 +222,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
       if (!$cl['has_minisite']) continue;
       $sub = $cl['subdomain'] ?: $cl['slug'];
       $lastmod = date('Y-m-d', strtotime($cl['updated_at']));
-      $miniBase = (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site' : 'https://' . $sub . '.' . MINISITE_DOMAIN;
+      $miniBase = (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site' : 'https://' . $sub . '.' . clientMinisiteDomain($cl);
       $pages = [
           ['', '0.9', 'weekly'],
           ['services', '0.8', 'monthly'],

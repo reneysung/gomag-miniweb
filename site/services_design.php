@@ -97,9 +97,6 @@ $tagline = $client['tagline'] ?? '';
       <?php if (!empty($svc['price_text'])): ?>
       <div class="price"><?= h($svc['price_text']) ?></div>
       <?php endif; ?>
-      <?php if ($svcDetailUrl): ?>
-      <div style="margin-top:18px"><a href="<?= h($svcDetailUrl) ?>" style="font-size:.85rem;color:#c8a57a;text-decoration:none;letter-spacing:.08em;font-weight:600">了解更多 →</a></div>
-      <?php endif; ?>
     </div>
   </div>
   <?php endforeach; ?>

@@ -12,6 +12,17 @@ $social   = $site['social'];
 $services = $site['services'];
 $seo      = getSeo($site, $pageKey);
 
+// ── Mini-site 模板客戶欄位覆寫（只影響小官網渲染，不動 clients 主檔 / 行銷頁）──
+// 模板放 _client_override.php（return 欄位=>值）→ 覆寫 $client（topbar / JSON-LD / meta fallback 都吃到）
+$_mtplCliOv = $client['minisite_template'] ?? '_default';
+if ($_mtplCliOv !== '_default') {
+    $_cliOvFile = __DIR__ . '/../templates/minisite/' . preg_replace('/[^a-z0-9_-]/i', '', $_mtplCliOv) . '/_client_override.php';
+    if (is_file($_cliOvFile)) {
+        $_cliOv = include $_cliOvFile;
+        if (is_array($_cliOv)) { $client = array_merge($client, $_cliOv); $site['client'] = $client; }
+    }
+}
+
 // ─── 多縣市覆寫 ─────────────────────────────────────────────
 // 若 $_GET['city'] 是該客戶有設 minisite_* 覆寫的城市，把 client_city_pages 對應
 // row 覆寫上 $client（不破壞既有「沒覆寫就 fallback 主檔」的邏輯）。
@@ -69,6 +80,21 @@ $_autoDesc = match ($pageKey) {
     default        => $_about ? mb_strimwidth(strip_tags($_about), 0, 150, '…') : '',  // home
 };
 
+// ── 自訂小官網模板：sub-page meta 改用模板 nav 標籤（取代清潔/服務業寫死用語，貼題且各頁差異化）──
+// 只在客戶有自訂 minisite_template 且該頁有 pages 標籤時觸發；否則維持原 pageKey 預設。
+$_mtplMeta = $client['minisite_template'] ?? '_default';
+if ($_mtplMeta !== '_default' && in_array($pageKey, ['services', 'cases', 'testimonials'], true)) {
+    require_once __DIR__ . '/../includes/minisite_template_loader.php';
+    $_tplPages = minisiteTemplatePages($_mtplMeta);
+    if (!empty($_tplPages[$pageKey])) {
+        $_lbl = $_tplPages[$pageKey];
+        $_autoTitle = "{$_lbl}｜{$_brand}" . ($_tagline ? "・{$_tagline}" : '');
+        $_autoDesc  = "{$_brand}{$_lbl}"
+            . ($_svcList ? "──{$_svcList}。" : '。')
+            . ($_about ? mb_strimwidth(strip_tags($_about), 0, 90, '…') : '');
+    }
+}
+
 $metaTitle = $seo['meta_title']
     ?? (!empty($client['minisite_meta_title']) ? $client['minisite_meta_title'] : $_autoTitle);
 $metaDesc  = $seo['meta_desc']
@@ -77,7 +103,7 @@ $metaDesc  = $seo['meta_desc']
 $canonicalUrl = $canonicalUrl ?? getCanonicalUrl($slug, $pageKey);
 // 城市變體 canonical 覆寫：{sub}.gomag.com.tw/{city}（prod）或 ?city= 形式（local/staging）
 if ($currentCity !== '' && $pageKey === 'home') {
-    $_mb = (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site' : 'https://' . $slug . '.' . MINISITE_DOMAIN;
+    $_mb = (IS_LOCAL || IS_STAGING) ? BASE_URL . '/site' : 'https://' . $slug . '.' . clientMinisiteDomain($client);
     $canonicalUrl = (IS_LOCAL || IS_STAGING)
         ? $_mb . '/index.php?sub=' . urlencode($slug) . '&city=' . urlencode($currentCity)
         : $_mb . '/' . rawurlencode($currentCity);
@@ -99,6 +125,13 @@ $fbUrl     = $social['fb_page_url']  ?? '#';
 $phone     = $client['phone']        ?? '';
 $_ind = $client['industry'] ?? '';
 $_isFood = (bool)preg_match('/(餐|食|料理|咖啡|甜點|甜品|烘焙|燒肉|牛排|火鍋|鍋物|壽司|麵|飯|披薩|拉麵|烤|飲料|手搖|茶飲|甜|蛋糕|麵包|食坊|食堂|宵夜)/u', $_ind);
+// ⚠️ 只在 _default 模板時才套「design 行業自動深色」。
+// 有自訂 minisite_template 的客戶（如麥田 myturn-precision 是淺色）由模板自己定調，
+// 否則會被強制轉深色。lanhung/artru/designdemo 皆為 _default，維持原深色不受影響。
+$_mtplDesignGate = $client['minisite_template'] ?? '_default';
+$_isDesignIndustry = ($_mtplDesignGate === '_default')
+    && !$_isFood
+    && (bool)preg_match('/(室內設計|室內裝修|室內裝潢|空間設計|空間規劃|裝潢設計|建築設計|商空設計|店面設計)/u', $_ind);
 $_casesLabel = $_isFood ? '料理作品' : '施工案例';
 $_casesIcon  = $_isFood ? '🍽️' : '📸';
 $_logoIcon   = $_isFood ? '🍝' : '🌊';
@@ -112,6 +145,7 @@ $_hideEmoji = ($_mtpl_nav !== '_default') && minisiteTemplateHidesEmoji($_mtpl_n
 $_servicesLabel = $_navPages['services'] ?? '服務項目';
 $_casesLabelOverride = $_navPages['cases'] ?? $_casesLabel;
 $_testimonialsLabel  = $_navPages['testimonials'] ?? '客戶好評';
+$_articlesLabel      = $_navPages['articles'] ?? '專欄';
 $_showServices       = empty($_navPages) || isset($_navPages['services']);
 $_showCases          = empty($_navPages) || isset($_navPages['cases']);
 $_showTestimonials   = empty($_navPages) || isset($_navPages['testimonials']);
@@ -128,7 +162,7 @@ try {
 // 專欄列表 URL（prod 用 /column 對齊旭森；staging 用 articles.php?sub=）
 $_columnUrl = (IS_LOCAL || IS_STAGING)
     ? BASE_URL . '/site/articles.php?sub=' . urlencode($slug)
-    : 'https://' . $slug . '.' . MINISITE_DOMAIN . '/column';
+    : 'https://' . $slug . '.' . clientMinisiteDomain($client) . '/column';
 ?>
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -150,7 +184,7 @@ gtag('config', '<?= h($gaTrackingId) ?>');
 // favicon：客戶專屬方形圖示 > 客戶 logo > gomag 預設（讓 Google/分頁顯示店家自己的 logo）
 // 用本子網域 host（非 www），Google favicon 需與頁面同 host 才會採用
 $_favSlug = $client['subdomain'] ?: ($client['slug'] ?? '');
-$_favHost = (IS_LOCAL || IS_STAGING) ? BASE_URL : 'https://' . $_favSlug . '.' . MINISITE_DOMAIN;
+$_favHost = (IS_LOCAL || IS_STAGING) ? BASE_URL : 'https://' . $_favSlug . '.' . clientMinisiteDomain($client);
 $_favFile = 'uploads/brand/favicon-' . $_favSlug . '.png';
 if ($_favSlug && is_file(dirname(__DIR__) . '/' . $_favFile)) {
     $_favUrl = $_favHost . '/' . $_favFile;
@@ -170,7 +204,7 @@ if ($_favSlug && is_file(dirname(__DIR__) . '/' . $_favFile)) {
 <link rel="alternate" hreflang="x-default" href="<?= h($canonicalUrl) ?>">
 <?php
 // link rel=sitemap：指向同 host 的 sitemap.xml（sitemap.php 會依 host 過濾，只列本子網域 URL）
-$_siteSitemapHost = (IS_LOCAL || IS_STAGING) ? rtrim(BASE_URL, '/') : 'https://' . $slug . '.' . MINISITE_DOMAIN;
+$_siteSitemapHost = (IS_LOCAL || IS_STAGING) ? rtrim(BASE_URL, '/') : 'https://' . $slug . '.' . clientMinisiteDomain($client);
 ?>
 <link rel="sitemap" type="application/xml" href="<?= h($_siteSitemapHost) ?>/sitemap.xml" title="Sitemap">
 <meta property="og:site_name"   content="<?= h($_brand) ?>">
@@ -333,6 +367,65 @@ img{max-width:100%;display:block}
 .rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 { margin: 20px 0 10px; font-weight: 800; line-height: 1.4; color: var(--g-ink); }
 .rich-content p { margin: 8px 0; }
 .rich-content iframe { max-width: 100%; }
+
+<?php if (!empty($_isDesignIndustry)): /* design 行業：column/case-detail 內文對齊主頁深色主題＋ed-h2 襯線字風格 */ ?>
+/* 字型襯線化 — 對齊主頁 ed-h1 / ed-h2 */
+.rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 {
+  font-family: 'Noto Serif TC', 'Times New Roman', serif !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  letter-spacing: -.005em !important;
+  margin: 36px 0 16px !important;
+}
+.rich-content h1 { font-size: clamp(1.7rem, 3.5vw, 2.2rem) !important; }
+.rich-content h2 { font-size: clamp(1.35rem, 3vw, 1.75rem) !important; }
+.rich-content h3 { font-size: clamp(1.1rem, 2.5vw, 1.35rem) !important; font-weight: 600 !important; }
+.rich-content p, .rich-content ul, .rich-content ol { line-height: 2; }
+.rich-content ul li, .rich-content ol li { margin: 6px 0; }
+.ed-section-title {
+  font-family: 'Noto Serif TC', 'Times New Roman', serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -.005em;
+}
+
+/* === 深色主題 — 對齊主頁 #0a0a0a 主色 === */
+body { background: #0a0a0a; }
+.section { background: #0a0a0a !important; color: #c4bdb0; }
+/* 內文文字 / 標題色 */
+.rich-content { color: #c4bdb0 !important; }
+.rich-content h1, .rich-content h2, .rich-content h3, .rich-content h4 { color: #f4ede0 !important; }
+.rich-content strong { color: #f4ede0 !important; }
+.rich-content blockquote { color: #b8b0a3 !important; background: rgba(255,255,255,.04) !important; border-left-color: #c8a57a !important; }
+.rich-content a { color: #c8a57a !important; }
+.rich-content ul li, .rich-content ol li { color: #c4bdb0; }
+.ed-section-title { color: #f4ede0 !important; }
+/* 相簿格子 */
+.case-album-item { background: #1a1a1a !important; }
+/* CTA / 替代背景區塊（原 var(--g-bg-alt) 是淡灰白底）改深色 */
+[style*="background:var(--g-bg-alt)"],
+[style*="background: var(--g-bg-alt)"] {
+  background: #1a1a1a !important;
+  border: 1px solid rgba(200,165,122,.18) !important;
+}
+[style*="background:var(--g-bg-alt)"] h3,
+[style*="background: var(--g-bg-alt)"] h3 { color: #f4ede0 !important; }
+[style*="background:var(--g-bg-alt)"] p,
+[style*="background: var(--g-bg-alt)"] p { color: #c4bdb0 !important; }
+/* 專欄列表卡片 — 從白底翻深色 */
+.column-list-card {
+  background: #1a1a1a !important;
+  border: 1px solid rgba(200,165,122,.18) !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,.3) !important;
+  color: #c4bdb0 !important;
+}
+.column-list-card:hover {
+  border-color: rgba(200,165,122,.45) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45) !important;
+}
+.column-list-card h3 { color: #f4ede0 !important; }
+.column-list-card p { color: #a8a094 !important; }
+.column-list-card > div:last-child > div:last-child { color: #7a7468 !important; }
+<?php endif; ?>
 </style>
 </head>
 <body>
@@ -372,7 +465,7 @@ img{max-width:100%;display:block}
       <a href="<?= siteUrl($slug,'cases') ?>"     class="<?= $pageKey==='cases'?'active':'' ?>"><?= h($_casesLabelOverride) ?></a>
       <?php endif; ?>
       <?php if ($_hasArticles && $_showArticlesNav): ?>
-        <a href="<?= h($_columnUrl) ?>" class="<?= in_array($pageKey,['articles','article_detail'])?'active':'' ?>">專欄</a>
+        <a href="<?= h($_columnUrl) ?>" class="<?= in_array($pageKey,['articles','article_detail'])?'active':'' ?>"><?= h($_articlesLabel) ?></a>
       <?php endif; ?>
       <?php if ($_showTestimonials): ?>
       <a href="<?= siteUrl($slug,'testimonials') ?>" class="<?= $pageKey==='testimonials'?'active':'' ?>"><?= h($_testimonialsLabel) ?></a>
@@ -394,7 +487,7 @@ img{max-width:100%;display:block}
     <a href="<?= siteUrl($slug,'cases') ?>"    onclick="closeMobileMenu()"><?= $_hideEmoji ? '' : ($_casesIcon . ' ') ?><?= h($_casesLabelOverride) ?></a>
     <?php endif; ?>
     <?php if ($_hasArticles && $_showArticlesNav): ?>
-      <a href="<?= h($_columnUrl) ?>" onclick="closeMobileMenu()"><?= $_hideEmoji ? '' : '📝 ' ?>專欄</a>
+      <a href="<?= h($_columnUrl) ?>" onclick="closeMobileMenu()"><?= $_hideEmoji ? '' : '📝 ' ?><?= h($_articlesLabel) ?></a>
     <?php endif; ?>
     <?php if ($_showTestimonials): ?>
     <a href="<?= siteUrl($slug,'testimonials') ?>" onclick="closeMobileMenu()"><?= $_hideEmoji ? '' : '⭐ ' ?><?= h($_testimonialsLabel) ?></a>
@@ -407,6 +500,46 @@ img{max-width:100%;display:block}
     <?php endif; ?>
   </nav>
 </header>
+
+<?php if (($client['minisite_template'] ?? '') === 'clearwater'):
+  // ── clearwater 專屬全螢幕雙語選單（參考 Okamoto Optics）──
+  $_cwNav = [
+    ['zh' => '首頁', 'en' => 'Home',     'href' => siteUrl($slug),            'subs' => []],
+    ['zh' => '產品', 'en' => 'Products', 'href' => siteUrl($slug, 'services'), 'subs' => [
+        ['t' => '全戶過濾・軟水', 'h' => siteUrl($slug, 'services')],
+        ['t' => '廚下淨水器',     'h' => siteUrl($slug, 'services')],
+    ]],
+    ['zh' => '關於三源', 'en' => 'About', 'href' => siteUrl($slug, 'cases'),   'subs' => []],
+  ];
+  if (!empty($_hasArticles)) $_cwNav[] = ['zh' => '淨水攻略', 'en' => 'Guide', 'href' => $_columnUrl, 'subs' => []];
+?>
+<button class="cw-menu-btn" onclick="cwMenu(1)" aria-label="開啟選單"><span class="bars"><i></i><i></i></span>MENU</button>
+<div class="cw-menu" id="cwMenu" aria-hidden="true">
+  <div class="cw-menu-panel">
+    <button class="cw-menu-close" onclick="cwMenu(0)" aria-label="關閉選單">✕</button>
+    <nav class="cw-menu-grid">
+      <?php foreach ($_cwNav as $n): ?>
+      <div class="cw-menu-item">
+        <a class="cw-menu-lead" href="<?= h($n['href']) ?>"><span class="en"><?= h($n['en']) ?></span><span class="zh"><?= h($n['zh']) ?></span></a>
+        <?php foreach ($n['subs'] as $s): ?><a class="cw-menu-sub" href="<?= h($s['h']) ?>">— <?= h($s['t']) ?></a><?php endforeach; ?>
+      </div>
+      <?php endforeach; ?>
+    </nav>
+    <div class="cw-menu-foot">
+      <div class="cw-menu-cta">
+        <?php if ($lineUrl): ?><a class="cw-menu-entry" href="<?= h($lineUrl) ?>" target="_blank" rel="noopener">LINE 預約 <span>→</span></a><?php endif; ?>
+        <?php if ($phone): ?><a class="cw-menu-tel" href="tel:<?= h(preg_replace('/[^0-9+]/','',$phone)) ?>"><?= h($phone) ?></a><?php endif; ?>
+      </div>
+      <p class="cw-menu-copy">© <?= date('Y') ?> 三源淨水設備 SANYUAN</p>
+    </div>
+  </div>
+</div>
+<script>
+function cwMenu(o){var m=document.getElementById('cwMenu');if(!m)return;m.classList.toggle('open',!!o);m.setAttribute('aria-hidden',o?'false':'true');document.body.style.overflow=o?'hidden':'';}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')cwMenu(0);});
+if(location.hash==='#menu')cwMenu(1);
+</script>
+<?php endif; ?>
 
 <!-- Floating LINE -->
 <?php if ($lineUrl): ?>
